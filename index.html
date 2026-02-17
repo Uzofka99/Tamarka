@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Love</title>
+
+<style>
+body{
+  margin:0;
+  font-family:system-ui,Arial;
+  background:linear-gradient(135deg,#ff4d8d,#ff99c8,#ff1f6b);
+  background-size:400% 400%;
+  animation:bg 10s ease infinite;
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+@keyframes bg{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+.container{
+  width:90%;
+  max-width:900px;
+  background:rgba(0,0,0,0.25);
+  backdrop-filter:blur(10px);
+  border-radius:20px;
+  padding:20px;
+  box-shadow:0 20px 50px rgba(0,0,0,0.4);
+}
+
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:10px;
+  flex-wrap:wrap;
+  gap:10px;
+}
+
+button{
+  padding:8px 14px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:bold;
+  background:white;
+  color:#ff1f6b;
+}
+
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.progress{
+  height:8px;
+  background:rgba(255,255,255,0.3);
+  border-radius:10px;
+  overflow:hidden;
+  margin:10px 0;
+}
+
+.bar{
+  height:100%;
+  width:0%;
+  background:white;
+}
+
+.output{
+  height:50vh;
+  overflow:auto;
+  background:rgba(0,0,0,0.3);
+  padding:10px;
+  border-radius:10px;
+  font-family:monospace;
+  font-size:13px;
+  white-space:pre;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="top">
+    <div>❤️ Napísané: <span id="count">0</span> / 1 000 000</div>
+    <div>
+      <button id="start">Štart</button>
+      <button id="pause" disabled>Pauza</button>
+      <button id="reset" disabled>Reset</button>
+      <button id="export" disabled>Export .txt</button>
+    </div>
+  </div>
+
+  <div class="progress"><div class="bar" id="bar"></div></div>
+
+  <div class="output" id="output"></div>
+</div>
+
+<script>
+const TOTAL = 1000000;
+const TEXT = "milujem ta";
+const MAX_VISIBLE = 3000;
+
+let count = 0;
+let running = false;
+let raf;
+
+const elCount = document.getElementById("count");
+const bar = document.getElementById("bar");
+const output = document.getElementById("output");
+
+const startBtn = document.getElementById("start");
+const pauseBtn = document.getElementById("pause");
+const resetBtn = document.getElementById("reset");
+const exportBtn = document.getElementById("export");
+
+function updateUI(){
+  elCount.textContent = count.toLocaleString();
+  bar.style.width = (count / TOTAL * 100) + "%";
+  exportBtn.disabled = count < TOTAL;
+}
+
+function addLines(n){
+  let chunk = [];
+  for(let i=0;i<n;i++){
+    if(count >= TOTAL) break;
+    count++;
+    chunk.push(TEXT);
+  }
+
+  output.textContent += (output.textContent ? "\n" : "") + chunk.join("\n");
+
+  let lines = output.textContent.split("\n");
+  if(lines.length > MAX_VISIBLE){
+    output.textContent = lines.slice(-MAX_VISIBLE).join("\n");
+  }
+
+  output.scrollTop = output.scrollHeight;
+  updateUI();
+}
+
+function loop(){
+  if(!running) return;
+
+  addLines(800);
+
+  if(count >= TOTAL){
+    running = false;
+    pauseBtn.disabled = true;
+    startBtn.disabled = true;
+    return;
+  }
+
+  raf = requestAnimationFrame(loop);
+}
+
+startBtn.onclick = () => {
+  running = true;
+  startBtn.disabled = true;
+  pauseBtn.disabled = false;
+  resetBtn.disabled = false;
+  loop();
+};
+
+pauseBtn.onclick = () => {
+  running = false;
+  pauseBtn.disabled = true;
+  startBtn.disabled = false;
+  cancelAnimationFrame(raf);
+};
+
+resetBtn.onclick = () => {
+  running = false;
+  cancelAnimationFrame(raf);
+  count = 0;
+  output.textContent = "";
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+  exportBtn.disabled = true;
+  updateUI();
+};
+
+exportBtn.onclick = () => {
+  let parts = [];
+  let made = 0;
+
+  while(made < TOTAL){
+    let size = Math.min(25000, TOTAL - made);
+    parts.push(new Array(size).fill(TEXT).join("\n") + "\n");
+    made += size;
+  }
+
+  const blob = new Blob(parts,{type:"text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "milujem_ta_1_milion_krat.txt";
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+updateUI();
+</script>
+
+</body>
+</html>
